@@ -1,0 +1,9 @@
+# C17S — KernelSU-Next (legacy non-GKI, manual hook mode)
+# Zero kprobes required; hooks integrated directly into VFS/execve/reboot/input.
+
+CONFIG_KSU=y
+CONFIG_KSU_MANUAL_HOOK=y
+# CONFIG_KSU_DEBUG is not set
+# CONFIG_KSU_DISABLE_MANAGER is not set
+# CONFIG_KSU_DISABLE_POLICY is not set
+# CONFIG_KPROBES is not set

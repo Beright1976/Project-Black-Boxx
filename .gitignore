@@ -1,0 +1,19 @@
+# Downloaded APKs, rootfs archives, and local build artifacts
+nethunter_downloads/
+*.apk
+*.tar.xz
+*.tar.gz
+*.img.raw
+boot*.img
+
+# Private signing keys (NEVER commit)
+*.pem
+*.pk8
+*.key
+local_keys/
+
+# Editor / OS clutter
+.DS_Store
+*.swp
+*~
+__pycache__/

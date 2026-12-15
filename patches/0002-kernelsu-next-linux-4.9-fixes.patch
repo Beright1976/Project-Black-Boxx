@@ -1,0 +1,162 @@
+diff -ruN '--exclude=uapi' a/drivers/kernelsu/hook/lsm_hooks.c b/drivers/kernelsu/hook/lsm_hooks.c
+--- a/drivers/kernelsu/hook/lsm_hooks.c	2026-12-14 20:00:05.236754427 -0600
++++ b/drivers/kernelsu/hook/lsm_hooks.c	2026-12-14 22:15:33.233653594 -0600
+@@ -5,6 +5,7 @@
+ #include <linux/err.h>
+ #include <linux/atomic.h>
+ 
++#include "ksu.h"
+ #include "klog.h" // IWYU pragma: keep
+ #include "runtime/ksud_boot.h"
+ #include "compat/kernel_compat.h"
+@@ -27,7 +28,13 @@
+ 		// we are only interested in `init` process
+ 		return 0;
+ 	}
++	if (!cred->session_keyring) {
++		return 0;
++	}
+ 	init_session_keyring = cred->session_keyring;
++	if (ksu_cred && !ksu_cred->session_keyring) {
++		ksu_cred->session_keyring = key_get(init_session_keyring);
++	}
+ 	pr_info("kernel_compat: got init_session_keyring\n");
+ 	return 0;
+ }
+diff -ruN '--exclude=uapi' a/drivers/kernelsu/Kbuild b/drivers/kernelsu/Kbuild
+--- a/drivers/kernelsu/Kbuild	2026-12-14 20:00:05.234754619 -0600
++++ b/drivers/kernelsu/Kbuild	2026-12-14 20:28:56.385422668 -0600
+@@ -152,6 +152,9 @@
+ # legacy: keep version derived from commit count, with a +289 offset so
+ # the reported ksuver stays in line with the manager versionCode
+ # (maintainer preference, #1549)
++KSU_VERSION_OVERRIDE ?= 32000
++KSU_VERSION_TAG_OVERRIDE ?= v3.4.0-legacy
++
+ ifdef KSU_VERSION_OVERRIDE
+ KSU_VERSION := $(KSU_VERSION_OVERRIDE)
+ $(info -- KernelSU-Next version override: $(KSU_VERSION))
+diff -ruN '--exclude=uapi' a/drivers/kernelsu/manager/apk_sign.c b/drivers/kernelsu/manager/apk_sign.c
+--- a/drivers/kernelsu/manager/apk_sign.c	2026-12-14 20:00:05.238754235 -0600
++++ b/drivers/kernelsu/manager/apk_sign.c	2026-12-14 22:05:37.863500665 -0600
+@@ -81,7 +81,7 @@
+ 	if (*pos < 0 || *pos > end || size > (size_t)(end - *pos))
+ 		return false;
+ 
+-	return kernel_read(fp, buffer, size, pos) == (ssize_t)size;
++	return ksu_kernel_read_compat(fp, buffer, size, pos) == (ssize_t)size;
+ }
+ 
+ static bool read_length_prefixed_end(struct file *fp, loff_t *pos, loff_t container_end, loff_t *value_end)
+@@ -192,7 +192,7 @@
+ 		memset(eocd_buffer, 0, search_size);
+ 
+ 		pos = file_size - search_size;
+-		if (kernel_read(fp, eocd_buffer, search_size, &pos) != search_size) {
++		if (ksu_kernel_read_compat(fp, eocd_buffer, search_size, &pos) != search_size) {
+ 			kvfree(eocd_buffer);
+ 			goto clean;
+ 		}
+diff -ruN '--exclude=uapi' a/drivers/kernelsu/manager/throne_tracker.c b/drivers/kernelsu/manager/throne_tracker.c
+--- a/drivers/kernelsu/manager/throne_tracker.c	2026-12-14 20:00:05.238754235 -0600
++++ b/drivers/kernelsu/manager/throne_tracker.c	2026-12-14 22:05:37.871500609 -0600
+@@ -10,6 +10,7 @@
+ #include <linux/types.h>
+ #include <linux/version.h>
+ 
++#include "compat/kernel_compat.h"
+ #include "policy/allowlist.h"
+ #include "manager/apk_sign.h"
+ #include "klog.h" // IWYU pragma: keep
+@@ -296,13 +297,13 @@
+ 	loff_t line_start = 0;
+ 	char buf[KSU_MAX_PACKAGE_NAME];
+ 	for (;;) {
+-		ssize_t count = kernel_read(fp, &chr, sizeof(chr), &pos);
++		ssize_t count = ksu_kernel_read_compat(fp, &chr, sizeof(chr), &pos);
+ 		if (count != sizeof(chr))
+ 			break;
+ 		if (chr != '\n')
+ 			continue;
+ 
+-		count = kernel_read(fp, buf, sizeof(buf) - 1, &line_start);
++		count = ksu_kernel_read_compat(fp, buf, sizeof(buf) - 1, &line_start);
+ 		if (count <= 0) {
+ 			break;
+ 		}
+diff -ruN '--exclude=uapi' a/drivers/kernelsu/policy/allowlist.c b/drivers/kernelsu/policy/allowlist.c
+--- a/drivers/kernelsu/policy/allowlist.c	2026-12-14 20:00:05.239754139 -0600
++++ b/drivers/kernelsu/policy/allowlist.c	2026-12-14 22:05:37.878500560 -0600
+@@ -580,14 +580,14 @@
+ 	}
+ 
+ 	// verify magic
+-	if (kernel_read(fp, &magic, sizeof(magic), &off) != sizeof(magic) ||
++	if (ksu_kernel_read_compat(fp, &magic, sizeof(magic), &off) != sizeof(magic) ||
+ 	    magic != FILE_MAGIC) {
+ 		pr_err("allowlist file invalid: %d!\n", magic);
+ 		goto exit;
+ 	}
+ 
+ 	// get file version
+-	if (kernel_read(fp, &version, sizeof(version), &off) != sizeof(version)) {
++	if (ksu_kernel_read_compat(fp, &version, sizeof(version), &off) != sizeof(version)) {
+ 		pr_err("allowlist read version: %d failed\n", version);
+ 		goto exit;
+ 	}
+@@ -605,7 +605,7 @@
+ 	while (true) {
+ 		struct app_profile profile;
+ 
+-		ret = kernel_read(fp, &profile, app_profile_size, &off);
++		ret = ksu_kernel_read_compat(fp, &profile, app_profile_size, &off);
+ 
+ 		if (ret != app_profile_size) {
+ 			if (ret != 0)
+diff -ruN '--exclude=uapi' a/drivers/kernelsu/preinit/preinit.c b/drivers/kernelsu/preinit/preinit.c
+--- a/drivers/kernelsu/preinit/preinit.c	2026-12-14 20:00:05.239754139 -0600
++++ b/drivers/kernelsu/preinit/preinit.c	2026-12-14 22:05:37.895500441 -0600
+@@ -9,6 +9,7 @@
+ #include <linux/string.h>
+ #include <linux/uaccess.h>
+ 
++#include "compat/kernel_compat.h"
+ #include "klog.h" // IWYU pragma: keep
+ #include "util.h"
+ #include "preinit/preinit.h"
+@@ -49,7 +50,7 @@
+         return;
+     }
+ 
+-    written = kernel_write(file, ksu_preinit_runner_start, size, &pos);
++    written = ksu_kernel_write_compat(file, ksu_preinit_runner_start, size, &pos);
+     if (written != size) {
+         pr_err("preinit: write runner failed: %zd\n", written);
+         fput(file);
+diff -ruN '--exclude=uapi' a/drivers/kernelsu/runtime/ksud_integration.c b/drivers/kernelsu/runtime/ksud_integration.c
+--- a/drivers/kernelsu/runtime/ksud_integration.c	2026-12-14 20:00:05.244753658 -0600
++++ b/drivers/kernelsu/runtime/ksud_integration.c	2026-12-14 22:05:37.886500504 -0600
+@@ -135,7 +135,7 @@
+ 		goto out_close_file;
+ 	}
+ 
+-	r = kernel_read(f, module_rc_buf, fsize, &pos);
++	r = ksu_kernel_read_compat(f, module_rc_buf, fsize, &pos);
+ 
+ 	if (r <= 0) {
+ 		pr_err("module rc: read failed: %zd\n", r);
+diff -ruN '--exclude=uapi' a/drivers/kernelsu/selinux/rules.c b/drivers/kernelsu/selinux/rules.c
+--- a/drivers/kernelsu/selinux/rules.c	2026-12-14 20:00:05.244753658 -0600
++++ b/drivers/kernelsu/selinux/rules.c	2026-12-14 21:18:01.990014096 -0600
+@@ -61,9 +61,8 @@
+ 	#if defined(KSU_COMPAT_USE_SELINUX_STATE)
+ 	u32 seqno = selinux_state.ss ? ++selinux_state.ss->latest_granting : 1;
+ 	#else
+-	/* 4.9: no selinux_state; use a monotonic local seqno for AVC/policyload notifications */
+-	static u32 ksu_avc_seqno = 1;
+-	u32 seqno = ++ksu_avc_seqno;
++	/* 4.9: flush AVC without advancing latest_notif past services.c latest_granting */
++	u32 seqno = 0;
+ 	#endif
+ 
+ #if ((!defined(KSU_COMPAT_USE_SELINUX_STATE)) || \

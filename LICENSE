@@ -1,0 +1,18 @@
+GNU GENERAL PUBLIC LICENSE
+Version 2, June 1991
+
+Copyright (C) 1989, 1991 Free Software Foundation, Inc.,
+51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
+
+Everyone is permitted to copy and distribute verbatim copies
+of this license document, but changing it is not allowed.
+
+This repository distributes Linux kernel 4.9.190+ binary artifacts, kernel
+configuration fragments, and kernel patches for the LOKMAT APPLLP 5 MAX
+(C17S / MT6765) under the GNU General Public License, version 2 only
+(SPDX-License-Identifier: GPL-2.0-only).
+
+The full text of the GNU General Public License version 2 is available at:
+https://www.gnu.org/licenses/old-licenses/gpl-2.0.txt
+
+See NOTICE for component-level licensing and upstream attribution details.

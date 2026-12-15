@@ -1,0 +1,11 @@
+--- a/vendor/mediatek/kernel_modules/connectivity/wlan/core/gen4m/os/linux/gl_wext_priv.c	2026-12-11 09:42:56.129613157 -0600
++++ b/vendor/mediatek/kernel_modules/connectivity/wlan/core/gen4m/os/linux/gl_wext_priv.c	2026-12-14 20:55:07.018257849 -0600
+@@ -5508,7 +5508,7 @@
+ 	/* get Beacon RSSI */
+ 	rStatus = kalIoctl(prAdapter->prGlueInfo, wlanoidQueryRssi,
+ 				&rLinkSpeed, sizeof(rLinkSpeed), TRUE, FALSE,
+-				FALSE, &u4BufLen, ucBssIndex);
++				FALSE, &u4BufLen);
+ 	if (rStatus != WLAN_STATUS_SUCCESS)
+ 		DBGLOG(REQ, WARN, "unable to retrieve rssi\n");
+ 	if (ucBssIndex < BSSID_NUM)

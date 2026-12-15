@@ -1,0 +1,20 @@
+Project Black Boxx — LOKMAT APPLLP 5 MAX (C17S / MT6765)
+Component Licensing & Attribution Notice
+========================================
+
+1. Linux Kernel Binary & Patches (`prebuilt/kernel/*`, `patches/0001-*.patch`, `patches/0003-*.patch`)
+   - License: GNU General Public License v2.0 only (GPL-2.0-only)
+   - Base kernel source: https://github.com/Beright1976/android-kernel-lokmat-mt6765 (branch c17s-aosp10, commit cfc51813e)
+   - Upstream base: MediaTek ALPS Q0 Linux 4.9.190 BSP
+
+2. KernelSU-Next Integration & Linux 4.9 Compatibility Fixes (`patches/0002-*.patch`, `configs/kernelsu.fragment`)
+   - Upstream project: KernelSU-Next (https://github.com/KernelSU-Next/KernelSU-Next)
+   - Upstream branch/commit: legacy @ e5f5ec998de88b9fc43c62cff8f7ae12d3f4800a
+   - License: GPL-2.0-or-later (kernel components)
+
+3. Kali NetHunter Userspace & Configuration (`configs/nethunter.fragment`, `scripts/install_nethunter_userspace.sh`)
+   - Upstream project: Offensive Security Kali NetHunter (https://www.kali.org/docs/nethunter/)
+   - APKs and ARM64 rootfs are fetched directly from official upstream Kali / NetHunter Store endpoints and SHA-256 verified at install time.
+
+4. Project Black Boxx Scripts, Rootdir Rules, and Documentation (`scripts/*`, `prebuilt/rootdir/*`, `README.md`, `docs/*`)
+   - License: Apache License 2.0 (Apache-2.0) / GPL-2.0-only dual-compatible with the repository.
