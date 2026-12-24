@@ -1,6 +1,7 @@
 # Downloaded APKs, rootfs archives, and local build artifacts
 nethunter_downloads/
 *.apk
+!prebuilt/userspace/*.apk
 *.tar.xz
 *.tar.gz
 *.img.raw
@@ -10,6 +11,7 @@ boot*.img
 *.pem
 *.pk8
 *.key
+*.jks
 local_keys/
 
 # Editor / OS clutter

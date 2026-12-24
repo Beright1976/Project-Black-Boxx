@@ -9,14 +9,16 @@
 #   ./scripts/install_nethunter_userspace.sh me.zhanghai.android.files
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 WORK_DIR="${WORK_DIR:-$(pwd)/nethunter_downloads}"
 mkdir -p "${WORK_DIR}"
 
 EXTRA_ROOT_PKGS=("$@")
 
-# Pinned official upstream artifacts & SHA-256 digests
-KSUN_URL="https://github.com/KernelSU-Next/KernelSU-Next/releases/download/v3.4.2/KernelSU_Next_v3.4.2_33355-release.apk"
-KSUN_APK="KernelSU_Next_v3.4.2_33355-release.apk"
+# Bundled Project Black Boxx UAPI-6 KernelSU-Next Manager APK (matched to kernel KSU_NEXT_MANAGER_SIZE/HASH)
+KSUN_APK_PATH="${REPO_ROOT}/prebuilt/userspace/KernelSU_Next_v3.4.2-405-gb810f4c6_33760-release.apk"
+KSUN_SHA256="4c1ffba3a072d180ed1cadaaf42991b56aeb8959b0c373616cd1102c457b4ba8"
 
 NH_REPO="https://store.nethunter.com/repo"
 declare -A NH_APKS=(
@@ -35,10 +37,12 @@ adb wait-for-device
 adb root
 adb wait-for-device
 
-echo "[2/6] Downloading & verifying official APKs and Kali ARM64 minimal rootfs..."
-if [[ ! -f "${WORK_DIR}/${KSUN_APK}" ]]; then
-  curl -fSL -o "${WORK_DIR}/${KSUN_APK}" "${KSUN_URL}"
+echo "[2/6] Verifying bundled UAPI-6 KernelSU-Next Manager & downloading NetHunter APKs / rootfs..."
+if [[ ! -f "${KSUN_APK_PATH}" ]]; then
+  echo "ERROR: Bundled KernelSU-Next Manager APK missing: ${KSUN_APK_PATH}" >&2
+  exit 1
 fi
+echo "${KSUN_SHA256}  ${KSUN_APK_PATH}" | sha256sum -c -
 
 for apk in "${!NH_APKS[@]}"; do
   if [[ ! -f "${WORK_DIR}/${apk}" ]]; then
@@ -53,7 +57,11 @@ fi
 echo "${ROOTFS_SHA256}  ${WORK_DIR}/${ROOTFS_XZ}" | sha256sum -c -
 
 echo "[3/6] Installing KernelSU-Next Manager & Kali NetHunter APKs..."
-adb install -r "${WORK_DIR}/${KSUN_APK}"
+if ! adb install -r "${KSUN_APK_PATH}"; then
+  echo "  Existing com.rifsxd.ksunext uses a different signing key; replacing APK (preserving /data/adb/ksu)..."
+  adb uninstall com.rifsxd.ksunext || true
+  adb install "${KSUN_APK_PATH}"
+fi
 for apk in "${!NH_APKS[@]}"; do
   adb install -r "${WORK_DIR}/${apk}"
 done

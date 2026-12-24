@@ -1,0 +1,25 @@
+--- a/drivers/kernelsu/Kbuild
++++ b/drivers/kernelsu/Kbuild
+@@ -152,7 +152,7 @@ endif
+ # legacy: keep version derived from commit count, with a +289 offset so
+ # the reported ksuver stays in line with the manager versionCode
+ # (maintainer preference, #1549)
+-KSU_VERSION_OVERRIDE ?= 32000
+-KSU_VERSION_TAG_OVERRIDE ?= v3.4.0-legacy
++KSU_VERSION_OVERRIDE ?= 33760
++KSU_VERSION_TAG_OVERRIDE ?= v3.4.2-c17s-uapi6
+ 
+ ifdef KSU_VERSION_OVERRIDE
+@@ -174,11 +174,11 @@ ccflags-y += -DKSU_VERSION_TAG=\"$(KSU_VERSION_TAG)\"
+ 
+ ifndef KSU_NEXT_MANAGER_SIZE
+-KSU_NEXT_MANAGER_SIZE := 0x3e6
++KSU_NEXT_MANAGER_SIZE := 0x356
+ endif
+ 
+ ifndef KSU_NEXT_MANAGER_HASH
+-KSU_NEXT_MANAGER_HASH := 79e590113c4c4c0c222978e413a5faa801666957b1212a328e46c00c69821bf7
++KSU_NEXT_MANAGER_HASH := 96c838dbdfbeb730dd7d27375b0456b5014412c0c57d9c97054dce832f316e75
+ endif
+ 
+ ifdef KSU_MANAGER_PACKAGE

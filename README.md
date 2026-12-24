@@ -21,15 +21,18 @@ Project-Black-Boxx/
 │   │       ├── wlan_drv_gen4m.ko
 │   │       ├── wmt_chrdev_wifi.ko
 │   │       └── wmt_drv.ko
-│   └── rootdir/
-│       └── ueventd.mt6765.rc             # NetHunter device node permissions (/dev/hidg*, ttyUSB*, ttyACM*, vhci, rfcomm*)
+│   ├── rootdir/
+│   │   └── ueventd.mt6765.rc             # NetHunter device node permissions (/dev/hidg*, ttyUSB*, ttyACM*, vhci, rfcomm*)
+│   └── userspace/
+│       └── KernelSU_Next_v3.4.2-405-gb810f4c6_33760-release.apk  # UAPI-6 Manager APK + arm64 ksud matched to kernel signature
 ├── configs/
 │   ├── kernelsu.fragment                 # KernelSU-Next manual-hook Kconfig fragment
 │   └── nethunter.fragment                # Kali NetHunter USB gadget, Wi-Fi, SDR, BT, UART, CAN, forensics fragment
 ├── patches/
 │   ├── 0001-c17s-kernelsu-next-nethunter-hooks.patch   # Kernel manual hooks, Clang 9 ath9k & dt-bindings fixes
 │   ├── 0002-kernelsu-next-linux-4.9-fixes.patch        # 3 upstream Linux 4.9 KernelSU-Next fixes (AVC, VFS, FBE keyring)
-│   └── 0003-mtk-gen4m-wext-fix.patch                   # MediaTek gen4m WEXT kalIoctl 8-arg fix
+│   ├── 0003-mtk-gen4m-wext-fix.patch                   # MediaTek gen4m WEXT kalIoctl 8-arg fix
+│   └── 0004-c17s-ksu-manager-uapi6-signature.patch     # KernelSU-Next v33760 / UAPI-6 Project Black Boxx Manager signature
 ├── scripts/
 │   ├── stage_prebuilt_into_aosp10.sh     # One-step staging into clean AOSP 10 tree
 │   └── install_nethunter_userspace.sh    # Automated APK, Kali ARM64 chroot, ksud profile, & live USB ConfigFS verification
@@ -45,11 +48,11 @@ Project-Black-Boxx/
 
 ## Hardware-Verified Capabilities
 
-All features below are built directly into the kernel (`=y`) and verified live on physical C17S hardware (`MT6762V/WB`, 8× Cortex-A53, 4 GB RAM, 128 GB eMMC):
+All features below are built directly into the kernel (`=y`) and verified live on physical C17S hardware (`MT6762V/WB`, 8× Cortex-A53, 6 GB RAM, 128 GB eMMC):
 
 | Domain | Enabled Capabilities |
 | :--- | :--- |
-| **Root & Privilege Control** | **KernelSU-Next (`v3.4.0-legacy`, manual hooks)** — kernel-space `su` (`u:r:ksu:s0`), invisible to ungranted apps, persistent FBE `/data/adb/ksu/.allowlist`, `ksud` + `busybox` |
+| **Root & Privilege Control** | **KernelSU-Next (`v3.4.2-c17s-uapi6`, `33760`, UAPI 6, manual hooks)** — kernel-space `su` (`u:r:ksu:s0`), bundled Project Black Boxx signed UAPI-6 Manager APK, persistent FBE `/data/adb/ksu/.allowlist`, `ksud` + `busybox` |
 | **USB ConfigFS Gadgets (`musb-hdrc`)** | `hid` (BadUSB keyboard/mouse, `/dev/hidg*`), `mass_storage` (DriveDroid/ISO), `rndis`, `ecm`, `ecm_subset`, `eem`, `acm`, `serial`, `hidraw`, `uhid`, `hiddev` |
 | **External USB Wi-Fi & Injection** | `mac80211`, `cfg80211`, `WEXT`, `ath9k_htc`, `carl9170`, `mt7601u`, `rt2800usb`, `rtl8187`, `rtl8xxxu`, `zd1211rw` |
 | **Software-Defined Radio (SDR)** | `MEDIA_SDR_SUPPORT`, `DVB_RTL2832_SDR` (RTL-SDR), `USB_HACKRF`, `USB_AIRSPY`, `USB_MSI2500` |
@@ -119,7 +122,7 @@ To also pre-grant persistent KernelSU-Next root to additional apps (for example,
 ```
 
 This script automatically:
-1. Downloads and SHA-256 verifies **KernelSU-Next Manager (`v3.4.2`)**, all 4 official **Kali NetHunter APKs** (`NetHunter 2026.3`, `NetHunter Terminal`, `KeX`, `NetHunter Store`), and **`kali-nethunter-rootfs-minimal-arm64.tar.xz`**.
+1. Verifies the bundled **Project Black Boxx UAPI-6 KernelSU-Next Manager (`v3.4.2-405-gb810f4c6`, `33760`)**, and downloads & SHA-256 verifies all 4 official **Kali NetHunter APKs** (`NetHunter 2026.3`, `NetHunter Terminal`, `KeX`, `NetHunter Store`) and **`kali-nethunter-rootfs-minimal-arm64.tar.xz`**.
 2. Installs all APKs and grants storage permissions.
 3. Installs `/data/adb/ksud` and `/data/adb/ksu/bin/busybox`, and writes persistent KernelSU-Next root profiles to `/data/adb/ksu/.allowlist`.
 4. Extracts the Kali ARM64 rootfs to `/data/local/nhsystem/kali-arm64` (symlinked at `/data/local/nhsystem/kalifs`).
@@ -137,6 +140,7 @@ If you want to rebuild the entire kernel and all 5 MediaTek connectivity modules
    - `patches/0001-c17s-kernelsu-next-nethunter-hooks.patch`
    - `patches/0002-kernelsu-next-linux-4.9-fixes.patch`
    - `patches/0003-mtk-gen4m-wext-fix.patch` (applied to MediaTek `connectivity/wlan/core/gen4m`)
+   - `patches/0004-c17s-ksu-manager-uapi6-signature.patch` (sets `KSU_VERSION_OVERRIDE=33760` and matches the bundled UAPI-6 Manager APK signing certificate)
 4. Merge `configs/kernelsu.fragment` and `configs/nethunter.fragment` onto the C17S defconfig using `scripts/kconfig/merge_config.sh`.
 5. Compile with AOSP 10 Clang (`clang-r353983c`) + GCC 4.9 (`aarch64-linux-android-4.9`) passing `HOSTCFLAGS="-fcommon"` on GCC 10+ hosts.
 6. Recompile all 5 MediaTek connectivity modules against the resulting `Module.symvers`, run `aarch64-linux-android-strip --strip-debug` **before** signing, and sign each `.ko` with `scripts/sign-file sha512` using your local module signing key.
